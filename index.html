@@ -55,7 +55,7 @@ h1 {
   margin: 20px 0;
 }
 
-/* 綠色目標區域 */
+/* 上方綠色憋氣區域 */
 .green-zone {
   position: absolute;
   top: 13%;
@@ -66,7 +66,7 @@ h1 {
   border-bottom: 2px solid #68bb76;
 }
 
-/* 白色目標區域 */
+/* 下方白色吸氣區域 */
 .white-zone {
   position: absolute;
   bottom: 7%;
@@ -191,7 +191,9 @@ select {
 
     <svg viewBox="0 0 1000 350"
          preserveAspectRatio="none">
+
       <path id="trace" d=""></path>
+
     </svg>
 
   </div>
@@ -229,13 +231,14 @@ select {
     </select>
 
     <p class="note">
-      正常呼吸：10 秒｜白色區域展示：3 秒
+      正常呼吸：20 秒（4 次循環）
+      ｜白色區域：3 秒展示參數
     </p>
 
   </div>
 
   <p class="note">
-    本系統為動畫引導原型，無法測量實際呼吸狀態。
+    本系統為動畫引導原型，不具備實際呼吸監測功能。
   </p>
 
 </div>
@@ -246,8 +249,16 @@ select {
    時間設定
 ========================== */
 
-const NORMAL_TIME = 10;
+// 正常呼吸20秒
+const NORMAL_TIME = 20;
+
+// 漸進下降時間
+const DESCEND_TIME = 1.5;
+
+// 白色區域水平線時間
 const WHITE_TIME = 3;
+
+// 漸進上升時間
 const RISE_TIME = 1;
 
 let holdDuration = 30;
@@ -283,6 +294,8 @@ const pauseButton = document.getElementById("pause");
 
 /* ==========================
    正常呼吸波形
+
+   20秒完成4次完整循環
    波峰碰綠色
    波谷碰白色
 ========================== */
@@ -314,7 +327,9 @@ function normalWave(progress) {
 
 /* ==========================
    延續正常呼吸弧形下降
-   不使用直線或突然轉折
+
+   從綠色區域自然下降
+   到達白色區域
 ========================== */
 
 function descendWave(progress) {
@@ -331,7 +346,6 @@ function descendWave(progress) {
       (x - NORMAL_END_X) /
       (WHITE_START_X - NORMAL_END_X);
 
-    // 與正常呼吸相同的餘弦曲線
     const y =
       (GREEN_Y + WHITE_Y) / 2
       -
@@ -421,7 +435,7 @@ function holdWave(progress) {
 
 
 /* ==========================
-   更新波形
+   更新整條波形
 ========================== */
 
 function updateWave() {
@@ -445,7 +459,7 @@ function updateWave() {
 
     points = points.concat(
       descendWave(
-        Math.min(elapsed / 1.5, 1)
+        Math.min(elapsed / DESCEND_TIME, 1)
       )
     );
 
@@ -510,7 +524,9 @@ function updateWave() {
 function changePhase(nextPhase) {
 
   phase = nextPhase;
+
   phaseStart = performance.now();
+
   pausedElapsed = 0;
 
 }
@@ -578,9 +594,9 @@ function animate() {
 
     statusText.textContent = "波形下降";
 
-    updateTimer(1.5 - elapsed);
+    updateTimer(DESCEND_TIME - elapsed);
 
-    if (elapsed >= 1.5) {
+    if (elapsed >= DESCEND_TIME) {
       changePhase("inhale");
     }
 
@@ -617,8 +633,11 @@ function animate() {
     updateTimer(holdDuration - elapsed);
 
     if (elapsed >= holdDuration) {
+
       finishTraining();
+
       return;
+
     }
 
   }
@@ -629,7 +648,7 @@ function animate() {
 
 
 /* ==========================
-   倒數
+   倒數顯示
 ========================== */
 
 function updateTimer(seconds) {
@@ -671,17 +690,19 @@ function pauseTraining() {
 
 
 /* ==========================
-   結束
+   訓練結束
 ========================== */
 
 function finishTraining() {
 
   running = false;
+
   phase = "finished";
 
   cancelAnimationFrame(animationId);
 
   statusText.textContent = "訓練結束";
+
   timerText.textContent = "完成";
 
   startButton.disabled = false;
@@ -703,11 +724,13 @@ function resetTraining() {
   cancelAnimationFrame(animationId);
 
   phase = "idle";
+
   pausedElapsed = 0;
 
   trace.setAttribute("d", "");
 
   statusText.textContent = "準備開始";
+
   timerText.textContent = "00:00";
 
   startButton.disabled = false;
